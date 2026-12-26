@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { ComponentProps, ReactNode } from "react";
+import { useState, useTransition, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import type { Option } from "@/lib/types";
 
 export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
@@ -48,13 +48,42 @@ export const Muted = ({ children }: { children: ReactNode }) => (
 
 export const Num = ({ children }: { children: ReactNode }) => <td className="num">{children}</td>;
 
-export const Button = ({ className = "ghost compact", ...props }: ComponentProps<"button">) => (
-  <button type="button" className={className} {...props} />
-);
+/** Shows a spinner and ignores clicks while `loading`, or while a promise returned by onClick is running. */
+export function Button({
+  className = "ghost compact",
+  loading = false,
+  disabled,
+  onClick,
+  children,
+  ...props
+}: ComponentProps<"button"> & { loading?: boolean }) {
+  const [pending, setPending] = useState(false);
+  const busy = loading || pending;
+  const click = (e: MouseEvent<HTMLButtonElement>) => {
+    const result: unknown = onClick?.(e);
+    if (!(result instanceof Promise)) return;
+    setPending(true);
+    result.finally(() => setPending(false));
+  };
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      onClick={click}
+      {...props}
+    >
+      {busy && <span className="spinner" aria-hidden />}
+      {children}
+    </button>
+  );
+}
 
 export function LinkButton({ href, ...props }: { href: string } & ComponentProps<"button">) {
   const router = useRouter();
-  return <Button onClick={() => router.push(href)} {...props} />;
+  const [opening, startOpening] = useTransition();
+  return <Button loading={opening} onClick={() => startOpening(() => router.push(href))} {...props} />;
 }
 
 export function Table({ headers, children }: { headers: string[]; children: ReactNode[] }) {

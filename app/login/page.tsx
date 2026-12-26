@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Field } from "@/components/ui";
+import { Button, Field } from "@/components/ui";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -37,9 +37,9 @@ export default function LoginPage() {
           <Field label="Email" id="email" type="email" autoComplete="username" required value={email} onChange={setEmail} />
           <Field label="Password" id="password" type="password" autoComplete="current-password" required value={password} onChange={setPassword} />
           {error && <div className="notice" role="alert" style={{ margin: 0 }}>{error}</div>}
-          <button className="primary" disabled={busy}>
+          <Button type="submit" className="primary" loading={busy}>
             {busy ? "Signing in…" : "Sign in"}
-          </button>
+          </Button>
         </div>
       </form>
     </main>

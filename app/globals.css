@@ -21,3 +21,9 @@
 .sidebar footer button{margin-top:10px;background:#31515a;color:#fff;min-height:34px;padding:6px 12px;font-size:13px}
 @media(max-width:680px){.sidebar .signout-mobile{display:block;margin-left:auto;background:#31515a;color:#fff;min-height:32px;padding:4px 10px;font-size:13px}}
 @media(min-width:681px){.signout-mobile{display:none}}
+
+/* Shown inside a button, or before a message, while something is running. */
+.spinner{display:inline-block;width:1em;height:1em;margin-right:8px;vertical-align:-.14em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+button[aria-busy=true]:disabled{opacity:.8;cursor:progress}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation-duration:2.5s}}

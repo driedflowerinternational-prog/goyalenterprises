@@ -420,7 +420,7 @@ export default function DailyUploadsPage() {
             </div>
           )}
           <div className="full actions">
-            <Button className="primary" onClick={scan} disabled={daily.scanning}>
+            <Button className="primary" onClick={scan} loading={daily.scanning}>
               Scan list
             </Button>
             <span className="muted" role="status">

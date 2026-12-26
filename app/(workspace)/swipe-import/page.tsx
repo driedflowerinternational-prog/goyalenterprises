@@ -242,7 +242,7 @@ export default function SwipeImportPage() {
     if (!doc) return;
     const { chosen, confirmations } = prepareSwipe(inv, doc, swipe.lines);
     if (!confirmations.every((message) => confirm(message))) return;
-    commit((d) => applySwipe(d, doc, chosen, swipe.eta));
+    return commit((d) => applySwipe(d, doc, chosen, swipe.eta));
   };
 
   return (

@@ -173,7 +173,7 @@ export function RestorePointsDialog() {
             ))}
           </Table>
         ) : (
-          <p>Loading…</p>
+          <p><span className="spinner" aria-hidden />Loading…</p>
         )}
       </div>
     </>

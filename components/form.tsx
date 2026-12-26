@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useInventory } from "./inventory-provider";
+import { Button } from "./ui";
 
 export const str = (value: string | number | null | undefined) => String(value ?? "");
 
@@ -45,7 +46,7 @@ export function FormDialog({
   onSubmit: () => void;
   children: ReactNode;
 }) {
-  const { attempt, closeDialog } = useInventory();
+  const { attempt, busy, closeDialog } = useInventory();
   return (
     <>
       <div className="modalhead">
@@ -62,12 +63,12 @@ export function FormDialog({
       >
         <div className="fields">{children}</div>
         <div className="actions" style={{ marginTop: 19, marginBottom: 0 }}>
-          <button type="submit" className="primary">
+          <Button type="submit" className="primary" loading={busy}>
             {action}
-          </button>
-          <button type="button" className="ghost" onClick={closeDialog}>
+          </Button>
+          <Button className="ghost" disabled={busy} onClick={closeDialog}>
             Cancel
-          </button>
+          </Button>
         </div>
       </form>
     </>

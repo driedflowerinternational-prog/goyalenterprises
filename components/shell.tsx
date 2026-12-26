@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useWorkspace } from "./inventory-provider";
+import { Button } from "./ui";
 
 const NAV = [
   ["/", "Dashboard", "▦"],
@@ -54,7 +55,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (!inv) return <div className="load">Loading inventory…</div>;
+  if (!inv) return <div className="load"><span className="spinner" aria-hidden />Loading inventory…</div>;
 
   return (
     <>
@@ -67,9 +68,9 @@ export function Shell({ children }: { children: ReactNode }) {
               <small>Madhyamgram factory</small>
             </div>
             {online && (
-              <button className="signout-mobile" onClick={signOut}>
+              <Button className="signout-mobile" onClick={signOut}>
                 Sign out
-              </button>
+              </Button>
             )}
           </div>
           <nav className="nav">
@@ -93,7 +94,7 @@ export function Shell({ children }: { children: ReactNode }) {
             Single-user operations
             {online && (
               <div>
-                <button onClick={signOut}>Sign out</button>
+                <Button className="" onClick={signOut}>Sign out</Button>
               </div>
             )}
           </footer>

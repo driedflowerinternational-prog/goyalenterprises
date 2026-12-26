@@ -54,6 +54,7 @@ function useInventoryState() {
 
   const current = useRef<{ inv: Inventory | null; revision: number }>({ inv: null, revision: 0 });
   const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const dialogId = useRef(0);
 
@@ -65,9 +66,9 @@ function useInventoryState() {
 
   /** Runs a UI action and shows any error it throws. */
   const attempt = useCallback(
-    (action: () => void) => {
+    <T,>(action: () => T): T | undefined => {
       try {
-        action();
+        return action();
       } catch (e) {
         toast((e as Error).message);
       }
@@ -118,6 +119,7 @@ function useInventoryState() {
       }
 
       saving.current = true;
+      setBusy(true);
       setStatus("Saving…");
       try {
         const response = await fetch("/api/inventory", {
@@ -143,6 +145,7 @@ function useInventoryState() {
         return false;
       } finally {
         saving.current = false;
+        setBusy(false);
       }
     },
     [toast],
@@ -156,7 +159,7 @@ function useInventoryState() {
   const updateSwipe = (patch: Partial<SwipeSession>) => setSwipe((s) => ({ ...s, ...patch }));
 
   return {
-    inv, error, online, signOut, status, message, dialog, toast, attempt, openDialog, closeDialog, commit,
+    inv, busy, error, online, signOut, status, message, dialog, toast, attempt, openDialog, closeDialog, commit,
     swipe, updateSwipe, ...daily,
   };
 }
