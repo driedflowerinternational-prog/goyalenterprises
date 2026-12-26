@@ -195,7 +195,7 @@ export function PurchaseOrderDialog({ poId, planned }: { poId?: string; planned?
   const po = inv.po.find((o) => o.id === poId);
   const { values: v, patch, bind } = useForm({
     supplier: po?.supplier ?? "",
-    sheet: po?.key ?? planned?.key ?? sheetOptions(inv)[0]?.[0] ?? "",
+    sheet: po?.key ?? planned?.key ?? "",
     item: po?.itemProduct ?? "",
     qty: str(po?.qty ?? planned?.netTarget ?? planned?.target),
     eta: po?.eta ?? "",
@@ -206,6 +206,7 @@ export function PurchaseOrderDialog({ poId, planned }: { poId?: string; planned?
   const save = () => {
     const qty = required(v.qty, "quantity");
     if (!v.supplier) throw Error("Choose a supplier");
+    if (!v.sheet) throw Error("Choose the sheet you ordered.");
     if (v.item && !items.some((p) => p.id === v.item)) throw Error("Item does not match the chosen sheet.");
     if (
       po &&
@@ -248,7 +249,7 @@ export function PurchaseOrderDialog({ poId, planned }: { poId?: string; planned?
         label="Sheet"
         {...bind("sheet")}
         onChange={(sheet) => patch({ sheet, item: "" })}
-        options={sheetOptions(inv)}
+        options={[["", "Choose sheet"], ...sheetOptions(inv)]}
       />
       <Select
         label="Intended item (optional for shared sheets)"

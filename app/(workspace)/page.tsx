@@ -63,7 +63,7 @@ export default function DashboardPage() {
           note={`${sheets.filter(([, a]) => a.kg === null).length} sheet quantities unknown`}
         />
         <Stat
-          label="Incoming rolls"
+          label="All incoming material"
           value={kg(openPOs.reduce((sum, o) => sum + poLeft(o), 0))}
           note="Outstanding supplier orders"
         />

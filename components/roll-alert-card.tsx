@@ -1,6 +1,6 @@
 "use client";
 
-import { incomingKg, kg, RAJA_DONUT_KEY, rawEntry } from "@/lib/domain";
+import { incomingKg, kg, poLeft, RAJA_DONUT_KEY, rawEntry } from "@/lib/domain";
 import { rollAlert } from "@/lib/planning";
 import { ReconcileRollsDialog } from "./dialogs/stock";
 import { useInventory } from "./inventory-provider";
@@ -17,8 +17,12 @@ export function RollAlertCard() {
         </Button>
       </Heading>
       <Muted>{alert.detail}</Muted>
-      <Metric label="Physical material" value={kg(rawEntry(inv, RAJA_DONUT_KEY).kg)} />
-      <Metric label="Incoming (not on hand)" value={kg(incomingKg(inv, RAJA_DONUT_KEY))} />
+      <Metric label="Raja Donut sheet on hand" value={kg(rawEntry(inv, RAJA_DONUT_KEY).kg)} />
+      <Metric label="Raja Donut sheet incoming (Amber 515 × 185)" value={kg(incomingKg(inv, RAJA_DONUT_KEY))} />
+      <Metric
+        label="All sheets incoming, from every open PO"
+        value={kg(inv.po.reduce((sum, o) => sum + poLeft(o), 0))}
+      />
     </Card>
   );
 }
