@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { customerNames, productName } from "@/lib/domain";
+import { customerOptions, productName } from "@/lib/domain";
 import { useInventory } from "./inventory-provider";
 import { Options } from "./ui";
 
@@ -19,7 +19,7 @@ export function useProductFilters() {
   const filters = (
     <div className="filters">
       <select aria-label="Customer" value={customer} onChange={(e) => setCustomer(e.target.value)}>
-        <Options options={[["", "All customers"], ...Object.entries(customerNames)]} />
+        <Options options={[["", "All customers"], ...customerOptions(inv)]} />
       </select>
       <input
         type="search"

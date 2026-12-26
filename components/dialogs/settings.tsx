@@ -197,8 +197,8 @@ export function FreshStartDialog() {
   return (
     <FormDialog title="Start fresh for go-live" action="Clear trial data" onSubmit={save}>
       <div className="notice full" style={{ margin: 0 }}>
-        Clears all stock figures, daily entries, imports and activity. Products, sheets, suppliers and
-        packaging item names stay. Enter your real figures on the Stock count screen straight afterwards.
+        Clears all stock figures, daily entries, imports and activity. Products, sheets, customers, suppliers and
+        packaging item names stay. Enter your real figures on the Update stock screen straight afterwards.
       </div>
       <Field label="Go-live date" type="date" {...bind("date")} required />
       <Field label="Type CLEAR to confirm" type="text" autoComplete="off" {...bind("confirm")} required />

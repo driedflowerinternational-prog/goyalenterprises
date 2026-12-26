@@ -1,3 +1,4 @@
+import { findAddedCustomer } from "./customers";
 import {
   allocationOptions,
   billingUnit,
@@ -95,7 +96,9 @@ export function isoDate(value?: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value ?? "") ? value! : "";
 }
 
-export function partyCustomer(party: string) {
+export function partyCustomer(inv: Inventory, party: string) {
+  const added = findAddedCustomer(inv.customers.map((c) => c.id), party);
+  if (added) return added;
   const t = textNorm(party);
   if (t.includes("anmol")) return "anmol";
   if (t.includes("rajaudyog")) return "raja";
@@ -206,7 +209,7 @@ function guessSheetUnit(quantity: number, rolls: number | null): Unit | "" {
 
 /** Initial mapping suggestions for each line of a fetched document. */
 export function draftLines(inv: Inventory, doc: SwipeDocument): SwipeLine[] {
-  const customer = partyCustomer(doc.party);
+  const customer = partyCustomer(inv, doc.party);
   const supplier = partySupplier(inv.suppliers, doc.party) || (doc.type === "purchase" ? doc.party : "");
   const date = isoDate(doc.date);
 
@@ -226,7 +229,7 @@ export function draftLines(inv: Inventory, doc: SwipeDocument): SwipeLine[] {
       if (!mapped && doc.type === "purchase") mapped = matchPackaging(inv, text);
     }
     const open = doc.type === "purchase" ? openPOs(inv, { mapped, supplier }) : [];
-    const billing = customer === "raja" ? "kg" : "pcs";
+    const billing = inv.customers.find((c) => c.id === customer)?.unit ?? "";
     return {
       ...item,
       apply: true,
@@ -234,7 +237,7 @@ export function draftLines(inv: Inventory, doc: SwipeDocument): SwipeLine[] {
       qty: item.quantity,
       u:
         normalizeUnit(item.unit) ||
-        (doc.type === "invoice" ? (customer ? billing : "") : guessSheetUnit(item.quantity, rolls)),
+        (doc.type === "invoice" ? billing : guessSheetUnit(item.quantity, rolls)),
       supplier,
       allocation: "",
       link: open.length === 1 ? open[0].id : "",
@@ -464,7 +467,7 @@ function applyScrapSale(d: Inventory, doc: SwipeDocument, l: ReadyLine, date: st
 function applyDispatch(d: Inventory, doc: SwipeDocument, l: ReadyLine, date: string) {
   const p = findProduct(d, l.mapped);
   if (!p) throw Error("Select a valid product.");
-  const customer = partyCustomer(doc.party);
+  const customer = partyCustomer(d, doc.party);
   if (customer && p.customer !== customer) throw Error(`Product/customer mismatch: ${p.name}`);
 
   const unit = billingUnit(p);

@@ -1,3 +1,4 @@
+import { addedCustomerIds, findAddedCustomer, isBuiltIn } from "./customers";
 import { machineId } from "./daily";
 import { textNorm } from "./domain";
 import type { DailyRow, DailyType, Product, Unit } from "./types";
@@ -37,7 +38,9 @@ const CUSTOMER_PATTERNS: [RegExp, string][] = [
   [/\b(?:tek|tech)\s*(?:foods?)?\b/, "tek"],
 ];
 
-export function scanCustomer(line: string) {
+export function scanCustomer(products: Product[], line: string) {
+  const added = findAddedCustomer(addedCustomerIds(products), line);
+  if (added) return added;
   const s = line.toLowerCase();
   const found = CUSTOMER_PATTERNS.filter(([pattern]) => pattern.test(s));
   return found.length === 1 ? found[0][1] : "";
@@ -70,7 +73,7 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function scanProduct(products: Product[], text: string, customerContext = "") {
   const words = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
   const clean = textNorm(text);
-  const customer = scanCustomer(text);
+  const customer = scanCustomer(products, text);
   const colour = /\b(?:amber|brown|brn)\b/i.test(text)
     ? "Amber"
     : /\b(?:clear|transparent)\b/i.test(text)
@@ -85,19 +88,23 @@ export function scanProduct(products: Product[], text: string, customerContext =
   const byCode = products.filter((p) =>
     new RegExp(`(^|[^a-z0-9])${escapeRegExp(p.id)}([^a-z0-9]|$)`, "i").test(text),
   );
+  const named = (p: Product) => {
+    const name = textNorm(p.name);
+    return name.length >= 4 && clean.includes(name) && !COOKIE_IDS.includes(p.id);
+  };
   let candidates = byCode.length
     ? byCode
     : family
-      ? products.filter((p) => family.includes(p.id))
-      : products.filter((p) => {
-          const name = textNorm(p.name);
-          return name.length >= 4 && clean.includes(name) && !COOKIE_IDS.includes(p.id);
-        });
+      ? products.filter((p) => family.includes(p.id) || (!isBuiltIn(p.customer) && named(p)))
+      : products.filter(named);
   const recognized = byCode.length > 0 || !!family || candidates.length > 0 || !!spec;
 
   if (spec) candidates = (candidates.length ? candidates : products).filter(matchesSpec);
   if (customer) {
     candidates = candidates.filter((p) => p.customer === customer);
+  } else if (customerContext && !isBuiltIn(customerContext)) {
+    // Never credit an added customer's rows to someone else's similar product.
+    candidates = candidates.filter((p) => p.customer === customerContext);
   } else if (candidates.length > 1 && customerContext) {
     const inContext = candidates.filter((p) => p.customer === customerContext);
     if (inContext.length) candidates = inContext;
@@ -207,7 +214,7 @@ export function parseDailyText(
     // A product or customer written by itself is a heading, not a quantity row.
     if (!match) {
       const detected = scan(line);
-      const customer = scanCustomer(line);
+      const customer = scanCustomer(products, line);
       if (customer) {
         context.customer = customer;
         resetSection();

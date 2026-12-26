@@ -1,10 +1,11 @@
 "use client";
 
+import { isBuiltIn } from "@/lib/customers";
 import {
   allocationOptions,
   billingUnit,
   colourOptions,
-  customerNames,
+  customerOptions,
   emptyRaw,
   findProduct,
   fmt,
@@ -274,12 +275,12 @@ export function PurchaseOrderDialog({ poId, planned }: { poId?: string; planned?
   );
 }
 
-export function ProductDialog({ productId }: { productId?: string }) {
+export function ProductDialog({ productId, customerId }: { productId?: string; customerId?: string }) {
   const { inv, commit } = useInventory();
   const p = findProduct(inv, productId);
   const { values: v, bind } = useForm({
     name: p?.name ?? "",
-    customer: p?.customer ?? "anmol",
+    customer: p?.customer ?? customerId ?? inv.customers[0]?.id ?? "",
     colour: p?.colour ?? "Clear",
     grams: str(p?.grams),
     width: str(p?.width),
@@ -297,10 +298,13 @@ export function ProductDialog({ productId }: { productId?: string }) {
     ) {
       throw Error("Create a separate product for a different customer.");
     }
+    const customer = inv.customers.find((c) => c.id === v.customer);
+    if (!customer) throw Error("Choose a customer.");
     const next: Product = {
-      id: p?.id ?? shortId(v.customer[0].toUpperCase()),
+      id: p?.id ?? shortId(v.customer.match(/[a-z]/i)?.[0].toUpperCase() ?? "C"),
       name: v.name.trim(),
       customer: v.customer,
+      ...(!isBuiltIn(v.customer) && { billing: customer.unit }),
       colour: v.colour,
       grams: optional(v.grams),
       width: optional(v.width),
@@ -331,7 +335,7 @@ export function ProductDialog({ productId }: { productId?: string }) {
   return (
     <FormDialog title={p ? "Edit product" : "Add product"} onSubmit={save}>
       <Field label="Product name" type="text" {...bind("name")} required />
-      <Select label="Customer" {...bind("customer")} options={Object.entries(customerNames)} />
+      <Select label="Customer" {...bind("customer")} options={customerOptions(inv)} />
       <Select label="Colour" {...bind("colour")} options={colourOptions} />
       <Field label="Weight (g/piece)" {...bind("grams")} min={0.00001} />
       <Field label="Sheet width (mm)" {...bind("width")} min={1} />

@@ -37,7 +37,7 @@ without a sign-in. After changing a setting, run `npx vercel --prod` again.
 ## 3. Go live
 
 1. Open the address and sign in. A new database starts with the v6 opening figures.
-2. **Activity & backup → Start fresh**, set the go-live date, then enter the real **Stock count**.
+2. **Activity & backup → Start fresh**, set the go-live date, then enter the real figures on **Update stock**.
 3. Export a full backup every week and keep the file on your computer.
 
 The copy on your computer has its own separate data. Once live, use only the online one.

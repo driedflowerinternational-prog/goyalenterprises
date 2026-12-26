@@ -143,7 +143,7 @@ export function ReconcileRollsDialog({ sheet }: { sheet: string }) {
   };
 
   return (
-    <FormDialog title={`Reconcile ${materialName(sheet)}`} onSubmit={save}>
+    <FormDialog title={`Update stock: ${materialName(sheet)}`} onSubmit={save}>
       <Field label="Actual roll count" {...bind("rolls")} min={0} step={1} />
       <Field label="Physical stock (kg, blank if unknown)" {...bind("qty")} min={0} />
       <Field label="Reason" type="text" {...bind("reason")} required />
@@ -226,7 +226,7 @@ export function ReconcileFinishedDialog({ productId }: { productId?: string }) {
   };
 
   return (
-    <FormDialog title="Reconcile finished stock" onSubmit={save}>
+    <FormDialog title="Update finished stock" onSubmit={save}>
       <Select
         label="Product"
         {...bind("product")}
@@ -259,7 +259,7 @@ export function ReconcileScrapDialog({ colour }: { colour: string }) {
   };
 
   return (
-    <FormDialog title={`Reconcile ${colour} scrap`} onSubmit={save}>
+    <FormDialog title={`Update ${colour} scrap`} onSubmit={save}>
       <Field label="Physical scrap (kg)" {...bind("qty")} min={0} required />
       <Field label="Sale rate (₹/kg)" {...bind("rate")} min={0} required />
     </FormDialog>

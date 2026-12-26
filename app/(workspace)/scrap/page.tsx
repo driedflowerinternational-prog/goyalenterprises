@@ -30,7 +30,7 @@ export default function ScrapPage() {
             <Num>{money(a.rate)}/kg</Num>
             <Num>{a.kg === null ? "—" : money(a.kg * a.rate)}</Num>
             <td>
-              <Button onClick={() => openDialog(<ReconcileScrapDialog colour={colour} />)}>Reconcile</Button>
+              <Button onClick={() => openDialog(<ReconcileScrapDialog colour={colour} />)}>Update stock</Button>
             </td>
           </tr>
         ))}

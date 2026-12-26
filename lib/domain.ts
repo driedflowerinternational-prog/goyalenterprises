@@ -59,6 +59,7 @@ export const findProduct = (inv: Inventory, id?: string) =>
 export const customerName = (p: Product) => customerNames[p.customer] ?? p.customer;
 export const productName = (p?: Product) =>
   p ? `${customerName(p)} · ${p.name} (${p.colour})` : "Unknown product";
+export const customerOptions = (inv: Inventory): Option[] => inv.customers.map((c) => [c.id, c.name]);
 export const productsForSheet = (inv: Inventory, key: string) =>
   inv.products.filter((p) => materialKey(p) === key);
 export const productOptions = (inv: Inventory): Option[] =>
@@ -70,8 +71,9 @@ export const materialOptions = (inv: Inventory): Option[] =>
 
 /* ---------- Unit conversion (null = specification missing) ---------- */
 
-/** Raja is billed in kg, everyone else in pieces. */
-export const billingUnit = (p: Product): "kg" | "pcs" => (p.customer === "raja" ? "kg" : "pcs");
+/** Of the original customers, Raja is billed in kg and the others in pieces. */
+const originalUnit = (customer: string) => (customer === "raja" ? "kg" : "pcs");
+export const billingUnit = (p: Product): "kg" | "pcs" => p.billing ?? originalUnit(p.customer);
 
 export function toKg(p: Product, qty: number, unit: Unit): number | null {
   if (unit === "kg") return qty;
@@ -180,6 +182,12 @@ export function upgradeInventory(d: any): Inventory {
   ];
   d.swipeImports ??= [];
   d.suppliers ??= [...defaultSuppliers];
+  d.customers ??= Object.entries(customerNames).map(([id, name]) => ({
+    id,
+    name,
+    unit: originalUnit(id),
+    note: "",
+  }));
   for (const p of d.products) d.wip[p.id] ??= 0;
   for (const entry of Object.values<RawEntry>(d.raw)) {
     entry.delta ??= 0;

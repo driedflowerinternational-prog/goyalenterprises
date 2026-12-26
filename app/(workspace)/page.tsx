@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { CustomerDialog } from "@/components/dialogs/customers";
 import { DispatchDialog } from "@/components/dialogs/orders";
 import { ReceiveRollsDialog } from "@/components/dialogs/stock";
 import { useInventory } from "@/components/inventory-provider";
@@ -67,7 +68,7 @@ export default function DashboardPage() {
           note="Outstanding supplier orders"
         />
         <Stat label="Open customer orders" value={fmt(openOrders.length, 0)} note="Confirmed orders only" />
-        <Stat label="Product variants" value={inv.products.length} note="3 customer groups" />
+        <Stat label="Product variants" value={inv.products.length} note={`${inv.customers.length} customers`} />
       </div>
 
       <Actions>
@@ -78,6 +79,8 @@ export default function DashboardPage() {
           Record production
         </Button>
         <Button onClick={() => openDialog(<DispatchDialog />)}>Record dispatch</Button>
+        <LinkButton href="/stock-count">Update stock</LinkButton>
+        <Button onClick={() => openDialog(<CustomerDialog />)}>Add customer</Button>
         <LinkButton href="/planner">Plan purchase</LinkButton>
       </Actions>
 
@@ -153,8 +156,8 @@ export default function DashboardPage() {
           <LinkButton href="/finished-goods">View finished goods</LinkButton>
         </Card>
         <Card>
-          <Heading title="Needs reconciliation" />
-          <div className="notice">Stock figures are estimates. Reconcile physical stock when convenient.</div>
+          <Heading title="Stock to check" />
+          <div className="notice">Stock figures are estimates. Update them after a physical count.</div>
           {sheets
             .filter(([, a]) => a.kg === null || a.kg < 0)
             .map(([key, a]) => (
@@ -171,7 +174,7 @@ export default function DashboardPage() {
                 <Badge tone="warn">Unknown</Badge>
               </div>
             ))}
-          <LinkButton href="/roll-stock">Reconcile stock</LinkButton>
+          <LinkButton href="/stock-count">Update stock</LinkButton>
         </Card>
       </div>
     </>

@@ -53,7 +53,7 @@ export default function PurchasingAlertsPage() {
               <Num>{kg(afterIncoming)}</Num>
               <td>
                 {target === null ? (
-                  <Badge tone="warn">Reconcile first</Badge>
+                  <Badge tone="warn">Update stock first</Badge>
                 ) : target > 0 ? (
                   <Badge tone="warn">{kg(target)}</Badge>
                 ) : (
@@ -71,7 +71,7 @@ export default function PurchasingAlertsPage() {
                   </Button>
                 )}
                 {stock === null && (
-                  <Button onClick={() => openDialog(<ReconcileRollsDialog sheet={key} />)}>Reconcile</Button>
+                  <Button onClick={() => openDialog(<ReconcileRollsDialog sheet={key} />)}>Update stock</Button>
                 )}
               </td>
             </tr>

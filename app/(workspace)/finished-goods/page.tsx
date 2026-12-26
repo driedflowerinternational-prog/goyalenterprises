@@ -18,7 +18,7 @@ export default function FinishedGoodsPage() {
           <Button className="primary" onClick={() => openDialog(<DispatchDialog />)}>
             Record dispatch
           </Button>
-          <Button onClick={() => openDialog(<ReconcileFinishedDialog />)}>Reconcile</Button>
+          <Button onClick={() => openDialog(<ReconcileFinishedDialog />)}>Update stock</Button>
         </Actions>
       </Heading>
       {filters}
@@ -42,7 +42,7 @@ export default function FinishedGoodsPage() {
               <Num>{`${fmt(freeStock(inv, p))} ${unit}`}</Num>
               <Num>{fmt(perCarton ? onHand(inv, p) / perCarton : null)}</Num>
               <td>
-                <Button onClick={() => openDialog(<ReconcileFinishedDialog productId={p.id} />)}>Adjust</Button>
+                <Button onClick={() => openDialog(<ReconcileFinishedDialog productId={p.id} />)}>Update stock</Button>
               </td>
             </tr>
           );

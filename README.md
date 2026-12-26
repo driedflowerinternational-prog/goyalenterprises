@@ -23,7 +23,8 @@ Use `npm run dev` instead of step 2 while changing the code.
 - To move from the Python version, stop both servers and copy its `inventory.sqlite3` here, or
   restore a JSON backup in **Activity & backup**. Do not run both versions side by side: their
   databases are independent.
-- Enter real quantities on the **Stock count** screen.
+- Enter real quantities on the **Update stock** screen.
+- Add new customers on the **Customers** screen, then add their products there.
 - A JSON backup is written automatically every day the app is used (last 90 kept) to `backups/`, or to
   `GE_BACKUP_DIR`. Point that at a cloud-synced folder so a broken computer does not lose the data.
 - **Activity & backup → Start fresh** clears trial data and sets the go-live date.

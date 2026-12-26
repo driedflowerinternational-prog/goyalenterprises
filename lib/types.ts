@@ -1,9 +1,18 @@
 export type Unit = "kg" | "pcs" | "boxes";
 export type Option = readonly [value: string, label: string];
 
+export interface Customer {
+  id: string;
+  name: string;
+  unit: "kg" | "pcs";
+  note: string;
+}
+
 export interface Product {
   id: string;
   customer: string;
+  /** Billing unit of an added customer; the original three have a fixed rule. */
+  billing?: Customer["unit"];
   name: string;
   colour: string;
   grams: number | null;
@@ -150,4 +159,5 @@ export interface Inventory {
   packaging: PackagingItem[];
   swipeImports: SwipeImport[];
   suppliers: string[];
+  customers: Customer[];
 }

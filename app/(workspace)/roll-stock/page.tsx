@@ -84,7 +84,7 @@ export default function RollStockPage() {
         </Heading>
         <p className="muted">
           Roll count is the primary stock measure. A roll is deducted only by a confirmed forming list.
-          Unknown counts are never estimated from kg; reconcile when physically counted.
+          Unknown counts are never estimated from kg; update them when physically counted.
         </p>
         <Table
           headers={["Product / sheet", "Rolls remaining", "Kg on hand", "Rolls consumed (logged)", "Incoming kg", ""]}
@@ -106,7 +106,7 @@ export default function RollStockPage() {
               <Num>{fmt(usedFrom(sheet), 0)}</Num>
               <Num>{kg(incomingKg(inv, sheet))}</Num>
               <td>
-                <Button onClick={() => openDialog(<ReconcileRollsDialog sheet={sheet} />)}>Reconcile</Button>
+                <Button onClick={() => openDialog(<ReconcileRollsDialog sheet={sheet} />)}>Update stock</Button>
               </td>
             </tr>
           ))}
