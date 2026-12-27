@@ -1,3 +1,5 @@
+import type { SwipeDocument } from "./swipe";
+
 export type Unit = "kg" | "pcs" | "boxes";
 export type Option = readonly [value: string, label: string];
 
@@ -75,6 +77,8 @@ export interface Demand {
 
 export interface HistoryEntry {
   date: string;
+  /** Exact time it was saved; missing on older entries. */
+  at?: string;
   type: string;
   item: string;
   detail: string;
@@ -140,6 +144,23 @@ export interface SwipeImport {
   type: string;
   date: string;
   item: string;
+  at?: string;
+  /** Total and lines when applied, to notice a later edit in Swipe. */
+  amount?: string;
+  signature?: string;
+  /** What it did to stock, so that it can be undone. Missing if it cannot be. */
+  effect?: { product?: string; colour?: string; qty: number; order?: string; fromReserved?: boolean };
+  /** The user chose to keep it although Swipe says it is cancelled. */
+  settled?: boolean;
+}
+
+/** A Swipe document waiting for its stock change. */
+export interface InboxEntry {
+  doc: SwipeDocument;
+  kind: "new" | "partial" | "changed" | "cancelled";
+  reason: string;
+  /** When Swipe told us it was created; unknown if the daily check found it. */
+  createdAt?: string;
 }
 
 export interface Inventory {
@@ -153,11 +174,15 @@ export interface Inventory {
   demand: Demand[];
   history: HistoryEntry[];
   /** Swipe documents dated before `openingDate` are already part of the opening count. */
-  settings: { round: number; buffer: number; openingDate?: string };
+  settings: { round: number; buffer: number; openingDate?: string; swipeAuto?: boolean };
   wip: Record<string, number>;
   daily: DailyBatch[];
   packaging: PackagingItem[];
   swipeImports: SwipeImport[];
+  swipeInbox: InboxEntry[];
+  /** Product chosen for an invoice item the app could not match: "party|item" -> product ID. */
+  swipeMap: Record<string, string>;
+  swipeSync: { checkedAt?: string; purchasesAt?: string; notifiedAt?: string; error?: string };
   suppliers: string[];
   customers: Customer[];
 }

@@ -45,3 +45,15 @@ The copy on your computer has its own separate data. Once live, use only the onl
 ## Adding a person later
 
 Add the user in Supabase, add their email to `ALLOWED_EMAILS` (separated by commas), and redeploy.
+
+## Swipe notifications: stock changes as soon as an invoice is made
+
+1. Make up a long random secret (40 or more letters and numbers).
+2. In Vercel, add it as `SWIPE_WEBHOOK_SECRET` (mark as sensitive) and redeploy.
+3. In Swipe, open **Settings → Integrations → API & Webhooks** and add a webhook:
+   - URL: `https://<your-project>.vercel.app/api/swipe/webhook`
+   - Event: **document**
+   - Secret: the same one as in Vercel
+
+Without this, the app still checks Swipe once a day when it is opened. Each notification, check and
+opened document uses Swipe's monthly API requests (100 a month without a Swipe API plan).

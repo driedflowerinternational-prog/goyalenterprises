@@ -47,6 +47,7 @@ elsewhere. Online it uses Supabase, and only signed-in addresses listed in `ALLO
 | `lib/daily.ts`, `lib/parser.ts` | Forming and packaging entries, list reading |
 | `lib/stock-count.ts`, `lib/corrections.ts` | Physical counts, removals and cancellations |
 | `lib/swipe.ts` | Swipe mapping and import rules |
+| `lib/swipe-sync.ts` | Automatic stock changes from new, edited and cancelled Swipe documents |
 | `lib/server/` | Sign-in, SQLite / Supabase storage, backups and Swipe API access |
 | `supabase/schema.sql` | Online database set-up |
 | `proxy.ts` | Sign-in online; this-computer-only locally |

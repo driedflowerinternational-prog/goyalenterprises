@@ -112,6 +112,7 @@ export function startFresh(d: Inventory, { openingDate, keepOrders }: FreshStart
   // A kept order must not be importable from Swipe a second time.
   const kept = new Set(d.po.filter((o) => o.swipeHash).map((o) => `${o.swipeHash}|${o.swipeIndex}`));
   d.swipeImports = d.swipeImports.filter((x) => kept.has(`${x.hash}|${x.index}`));
+  d.swipeInbox = [];
   d.daily = [];
   d.history = [];
   d.settings.openingDate = openingDate;

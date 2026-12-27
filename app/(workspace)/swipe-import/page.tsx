@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useInventory } from "@/components/inventory-provider";
+import { SwipeInbox } from "@/components/swipe-inbox";
 import { Actions, Badge, Button, Card, Field, Heading, Muted, Options, Select, Table } from "@/components/ui";
 import { fmt, today, unitOptions } from "@/lib/domain";
 import {
@@ -247,11 +248,13 @@ export default function SwipeImportPage() {
 
   return (
     <div className="stack">
+      <SwipeInbox />
       <Card>
-        <Heading title="Swipe · read-only connection" />
+        <Heading title="Find a document yourself" />
         <p className="muted">
           Fetch sales invoices, purchase orders and purchase invoices directly from your Swipe account.
-          Nothing is created, modified or cancelled in Swipe. Review product/sheet mapping before updating
+          Nothing is created, modified or cancelled in Swipe. Each fetch and each document opened uses one of
+          your Swipe plan’s monthly API requests. Review product/sheet mapping before updating
           this inventory.
         </p>
         <div className="fields">
@@ -339,6 +342,7 @@ export default function SwipeImportPage() {
       </Card>
 
       {doc && (
+        <div id="swipe-review">
         <Card>
           <Heading title={`Review ${doc.serial || doc.hash}`} />
           <p className="muted">
@@ -376,6 +380,7 @@ export default function SwipeImportPage() {
             <Button onClick={() => updateSwipe({ doc: null, lines: [] })}>Close review</Button>
           </Actions>
         </Card>
+        </div>
       )}
 
       <Card>

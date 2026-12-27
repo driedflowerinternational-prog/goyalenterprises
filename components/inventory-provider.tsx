@@ -11,6 +11,7 @@ import {
 } from "react";
 import { upgradeInventory } from "@/lib/domain";
 import type { SwipeDocument, SwipeKind, SwipeLine, SwipeListing } from "@/lib/swipe";
+import { settleInbox } from "@/lib/swipe-sync";
 import type { Inventory } from "@/lib/types";
 import { getPacked, packJson, readJson } from "@/lib/transfer";
 import { useDailyDraft } from "@/lib/use-daily";
@@ -57,6 +58,10 @@ function useInventoryState() {
   const [busy, setBusy] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const dialogId = useRef(0);
+  const dialogOpen = useRef(false);
+  useEffect(() => {
+    dialogOpen.current = !!dialog;
+  }, [dialog]);
 
   const toast = useCallback((text: string) => {
     setMessage(text);
@@ -96,6 +101,52 @@ function useInventoryState() {
     return () => abort.abort();
   }, []);
 
+  /** Shows changes saved elsewhere: by a Swipe notification or on another device. */
+  const refresh = useCallback(async () => {
+    if (saving.current) return;
+    const response = await getPacked("/api/inventory");
+    const body = await readJson(response);
+    if (!response.ok || saving.current || body.revision <= current.current.revision) return;
+    const loaded = upgradeInventory(body.data);
+    current.current = { inv: loaded, revision: body.revision };
+    setInv(loaded);
+  }, []);
+
+  const checkSwipe = useCallback(
+    async (options: { auto?: boolean; key?: string }): Promise<{ applied?: string[]; error?: string }> => {
+      const response = await fetch("/api/swipe/sync", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(options),
+      });
+      const body = await response.json();
+      if (!response.ok) throw Error(body.error || "Could not check Swipe");
+      if (body.checked) await refresh();
+      return body;
+    },
+    [refresh],
+  );
+
+  const loaded = !!inv;
+  useEffect(() => {
+    if (!loaded || !online) return;
+    // The server decides whether the daily check is due.
+    const check = () => void checkSwipe({ auto: true }).catch(() => {});
+    // Not under an open form, whose figures were filled in from what was on screen.
+    const update = () => {
+      if (document.visibilityState === "visible" && !dialogOpen.current) refresh().catch(() => {});
+    };
+    check();
+    const hourly = setInterval(check, 3_600_000);
+    const often = setInterval(update, 60_000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(hourly);
+      clearInterval(often);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [loaded, online, refresh, checkSwipe]);
+
   const openDialog = useCallback(
     (content: ReactNode) => setDialog({ id: ++dialogId.current, content }),
     [],
@@ -110,9 +161,12 @@ function useInventoryState() {
     async (mutate: Mutation): Promise<boolean> => {
       if (saving.current || !current.current.inv) return false;
       const next = structuredClone(current.current.inv);
+      let applied: string[] = [];
       try {
         mutate(next);
         upgradeInventory(next);
+        // This change may be what a waiting Swipe invoice needed, e.g. packing just recorded.
+        applied = settleInbox(next);
       } catch (e) {
         toast((e as Error).message);
         return false;
@@ -132,12 +186,17 @@ function useInventoryState() {
           throw Error("You have been signed out. Sign in again in a new tab, then save here");
         }
         const body = await response.json();
+        if (response.status === 409) {
+          saving.current = false;
+          await refresh();
+          throw Error("Stock was just updated by Swipe or another device. Check the figures and save again");
+        }
         if (!response.ok) throw Error(body.error || "Save failed");
         current.current = { inv: next, revision: body.revision };
         setInv(next);
         setStatus("● Data synced");
         setDialog(null);
-        toast("Saved successfully");
+        toast(applied.length ? `Saved. Stock also updated from Swipe ${applied.join(", ")}` : "Saved successfully");
         return true;
       } catch (e) {
         toast(`${(e as Error).message} — no changes saved.`);
@@ -148,7 +207,7 @@ function useInventoryState() {
         setBusy(false);
       }
     },
-    [toast],
+    [toast, refresh],
   );
 
   const signOut = async () => {
@@ -160,7 +219,7 @@ function useInventoryState() {
 
   return {
     inv, busy, error, online, signOut, status, message, dialog, toast, attempt, openDialog, closeDialog, commit,
-    swipe, updateSwipe, ...daily,
+    swipe, updateSwipe, checkSwipe, ...daily,
   };
 }
 

@@ -32,6 +32,17 @@ export default function DashboardPage() {
 
   return (
     <>
+      {inv.swipeInbox.length > 0 && (
+        <div className="notice" style={{ marginTop: 0 }}>
+          <div className="titlebar" style={{ margin: 0 }}>
+            <strong>
+              {inv.swipeInbox.length} Swipe document{inv.swipeInbox.length === 1 ? " needs" : "s need"} your attention
+              before stock is updated
+            </strong>
+            <LinkButton href="/swipe-import">Open</LinkButton>
+          </div>
+        </div>
+      )}
       <div className="alert-grid separate">
         <RollAlertCard />
         <Card>

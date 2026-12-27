@@ -85,6 +85,9 @@ export function Shell({ children }: { children: ReactNode }) {
                   {icon}
                 </span>
                 {title}
+                {href === "/swipe-import" && inv.swipeInbox.length > 0 && (
+                  <span className="badge warn">{inv.swipeInbox.length}</span>
+                )}
               </Link>
             ))}
           </nav>

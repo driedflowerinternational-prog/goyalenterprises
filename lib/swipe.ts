@@ -25,7 +25,7 @@ import {
   today,
 } from "./domain";
 import { matchProduct } from "./parser";
-import type { Inventory, Option, PurchaseOrder, Unit } from "./types";
+import type { Inventory, Option, PurchaseOrder, SwipeImport, Unit } from "./types";
 
 export type SwipeKind = "invoice" | "purchase_order" | "purchase";
 
@@ -50,6 +50,8 @@ export interface SwipeListing {
   party: string;
   status: string | null;
   type: SwipeKind;
+  amount: string;
+  cancelled: boolean;
 }
 
 export interface SwipeItem {
@@ -71,6 +73,8 @@ export interface SwipeDocument {
   type: SwipeKind;
   reference: string;
   items: SwipeItem[];
+  amount?: string;
+  cancelled?: boolean;
 }
 
 /** A fetched line plus the user's review choices. */
@@ -207,6 +211,16 @@ function guessSheetUnit(quantity: number, rolls: number | null): Unit | "" {
   return perRoll >= 10 && perRoll <= 100 ? "kg" : "";
 }
 
+const mapKey = (party: string, item: string) => `${textNorm(party)}|${textNorm(item)}`;
+const guessProduct = (inv: Inventory, party: string, item: SwipeItem) => {
+  const customer = partyCustomer(inv, party);
+  return customer ? matchProduct(inv.products, `${item.name} ${item.description}`, customer) : "";
+};
+
+/** Changes when the items or quantities do, but not when a payment is recorded. */
+export const documentSignature = (doc: SwipeDocument) =>
+  JSON.stringify(doc.items.map((i) => [i.name, i.quantity, i.unit]));
+
 /** Initial mapping suggestions for each line of a fetched document. */
 export function draftLines(inv: Inventory, doc: SwipeDocument): SwipeLine[] {
   const customer = partyCustomer(inv, doc.party);
@@ -221,8 +235,9 @@ export function draftLines(inv: Inventory, doc: SwipeDocument): SwipeLine[] {
     if (doc.type === "invoice") {
       if (/scrap/i.test(item.name)) {
         mapped = /amber|brown/i.test(item.name) ? "SCRAP:Amber" : /clear/i.test(item.name) ? "SCRAP:Clear" : "";
-      } else if (customer) {
-        mapped = matchProduct(inv.products, text, customer);
+      } else {
+        const remembered = inv.swipeMap[mapKey(doc.party, item.name)];
+        mapped = findProduct(inv, remembered)?.id ?? guessProduct(inv, doc.party, item);
       }
     } else {
       mapped = guessSheet(inv, text);
@@ -462,6 +477,7 @@ function applyScrapSale(d: Inventory, doc: SwipeDocument, l: ReadyLine, date: st
     swipeHash: doc.hash,
     qty: l.qty,
   });
+  return { colour, qty: l.qty };
 }
 
 function applyDispatch(d: Inventory, doc: SwipeDocument, l: ReadyLine, date: string) {
@@ -491,7 +507,9 @@ function applyDispatch(d: Inventory, doc: SwipeDocument, l: ReadyLine, date: str
     if (reservedQty < qty) throw Error("Earlier reserved stock insufficient.");
     reservedQty -= qty;
   } else if (stock.qty - reservedQty < qty) {
-    throw Error(`Finished stock insufficient for ${p.name}. Record packaging or reconcile before importing.`);
+    throw Error(
+      `Not enough ${p.name} in finished stock: ${fmt(qty)} ${unit} invoiced, ${fmt(stock.qty - reservedQty)} free. Record the packing or update the stock.`,
+    );
   }
   setFinished(d, p, stock.qty - qty, reservedQty);
   if (order) order.delivered = round(order.delivered + qty);
@@ -503,25 +521,52 @@ function applyDispatch(d: Inventory, doc: SwipeDocument, l: ReadyLine, date: str
     qty,
     unit,
   });
+  // Remember a product the app could not work out itself, for the next invoice.
+  if (guessProduct(d, doc.party, l) !== p.id) d.swipeMap[mapKey(doc.party, l.name)] = p.id;
+  return { product: p.id, qty, order: order?.id, fromReserved: l.allocation === "reserved" };
+}
+
+export function recordImport(
+  d: Inventory,
+  doc: SwipeDocument,
+  line: SwipeItem,
+  note = "",
+  effect?: SwipeImport["effect"],
+) {
+  d.swipeImports.push({
+    hash: doc.hash,
+    index: line.index,
+    serial: doc.serial || doc.hash,
+    type: doc.type,
+    date: today(),
+    item: line.name + note,
+    at: new Date().toISOString(),
+    amount: doc.amount,
+    signature: documentSignature(doc),
+    effect,
+  });
 }
 
 export function applySwipe(d: Inventory, doc: SwipeDocument, chosen: ReadyLine[], eta: string) {
   const date = isoDate(doc.date) || today();
   for (const l of chosen) {
     if (alreadyApplied(d, doc.hash, l.index)) throw Error("A selected line has already been applied.");
+    let effect: SwipeImport["effect"];
     if (doc.type === "purchase_order") applyPurchaseOrder(d, doc, l, eta, date);
     else if (doc.type === "purchase") applyReceipt(d, doc, l, date);
-    else if (isScrap(l)) applyScrapSale(d, doc, l, date);
-    else applyDispatch(d, doc, l, date);
+    else if (isScrap(l)) effect = applyScrapSale(d, doc, l, date);
+    else effect = applyDispatch(d, doc, l, date);
 
     const counted = doc.type === "purchase" && l.receiptMode === "recorded";
-    d.swipeImports.push({
-      hash: doc.hash,
-      index: l.index,
-      serial: doc.serial || doc.hash,
-      type: doc.type,
-      date: today(),
-      item: l.name + (counted ? " · already counted" : ""),
-    });
+    recordImport(d, doc, l, counted ? " · already counted" : "", effect);
+  }
+
+  const waiting = d.swipeInbox.find((x) => x.doc.hash === doc.hash);
+  if (!waiting) return;
+  if (draftLines(d, doc).every((l) => alreadyApplied(d, doc.hash, l.index))) {
+    d.swipeInbox = d.swipeInbox.filter((x) => x !== waiting);
+  } else {
+    waiting.kind = "partial";
+    waiting.reason = "Some lines have not been applied yet.";
   }
 }

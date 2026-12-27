@@ -126,7 +126,7 @@ export function log(
   detail: string,
   extra: Partial<HistoryEntry> = {},
 ) {
-  d.history.unshift({ date: today(), type, item, detail, ...extra });
+  d.history.unshift({ date: today(), at: new Date().toISOString(), type, item, detail, ...extra });
 }
 
 export function changeRawKg(d: Inventory, key: string, delta: number) {
@@ -181,6 +181,9 @@ export function upgradeInventory(d: any): Inventory {
     { id: "PK-BAG", name: "PP bags", unit: "pcs", qty: null, delta: 0 },
   ];
   d.swipeImports ??= [];
+  d.swipeInbox ??= [];
+  d.swipeMap ??= {};
+  d.swipeSync ??= {};
   d.suppliers ??= [...defaultSuppliers];
   d.customers ??= Object.entries(customerNames).map(([id, name]) => ({
     id,
